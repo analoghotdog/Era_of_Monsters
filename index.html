@@ -3579,14 +3579,10 @@
           }
         });
 
+        state.buildPhase = false;
+        state.waveTimer = 0;
         if (state.waveIndex >= state.totalWaves - 1) {
           state.allWavesSpawned = true;
-          state.buildPhase = false;
-          state.waveTimer = 0;
-        } else {
-          // Enter the build/placement phase before the next wave
-          state.buildPhase = true;
-          state.waveTimer = CONFIG.BUILD_PHASE;
         }
 
         const summary = Object.keys(typeCounts).map(function (k) {
@@ -3637,17 +3633,17 @@
       function updateWaveDirector(dt) {
         if (state.phase !== 'playing') return;
         if (state.allWavesSpawned) return;
-        if (!state.buildPhase) return; // Wave in progress: no timer runs
 
-        // Build/placement pause: players deploy bases & reposition before each wave
         const livingMonsters = countLiving(state.monsters);
-        if (livingMonsters === 0 && state.waveIndex >= 0) {
-          // First build phase tick after a cleared wave: field repair + kit
-          if (!state._patchedThisBuild) {
-            state._patchedThisBuild = true;
-            applyInterWaveFieldPatch();
-          }
+        if (!state.buildPhase) {
+          if (state.waveIndex < 0 || livingMonsters > 0) return;
+          state.buildPhase = true;
+          state.waveTimer = CONFIG.BUILD_PHASE;
+          state._patchedThisBuild = true;
+          applyInterWaveFieldPatch();
+          return;
         }
+
         state.waveTimer -= dt;
         if (state.waveTimer <= 0) {
           state._patchedThisBuild = false;
