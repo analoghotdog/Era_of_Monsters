@@ -3851,7 +3851,7 @@
 
       function updateBases(dt) {
         if (state.phase !== 'playing') return;
-        const globalLivingMinis = countLiving(state.miniMechs);
+        let globalLivingMinis = countLiving(state.miniMechs);
 
         for (let i = 0; i < state.bases.length; i++) {
           const b = state.bases[i];
