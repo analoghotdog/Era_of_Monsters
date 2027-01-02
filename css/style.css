@@ -1,0 +1,567 @@
+:root {
+  --bg-panel: rgba(16, 20, 22, 0.88);
+  --bg-panel-solid: #14191c;
+  --border-steel: #3c464a;
+  --border-active: #c9a646;
+  --accent-amber: #d8ae48;
+  --accent-green: #58b86a;
+  --accent-red: #d94c3d;
+  --text-main: #d8ddd9;
+  --text-dim: #8a9590;
+  --font-ui: 'Segoe UI', 'Roboto', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Consolas', 'Menlo', 'Courier New', monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #1a1e20;
+  color: var(--text-main);
+  font-family: var(--font-ui);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+#game-container {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+#webgl-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+
+#overlay-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* Selection drag box */
+#select-box {
+  position: fixed;
+  border: 1.5px solid #d4ba5a;
+  background: rgba(196, 174, 82, 0.14);
+  box-shadow: inset 0 0 8px rgba(212, 186, 90, 0.2);
+  pointer-events: none;
+  display: none;
+  z-index: 10;
+}
+
+/* Top Tactical Bar */
+#top-bar {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+  z-index: 20;
+  flex-wrap: wrap;
+}
+
+.hud-panel {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-steel);
+  border-top: 2px solid var(--accent-amber);
+  padding: 7px 12px;
+  pointer-events: auto;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+#mission-status {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+.brand-tag {
+  font-weight: 700;
+  color: var(--accent-amber);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border-right: 1px solid var(--border-steel);
+  padding-right: 12px;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.stat-label {
+  font-size: 10px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+
+.stat-val {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.stat-val.alert {
+  color: var(--accent-red);
+}
+
+.stat-val.ok {
+  color: var(--accent-green);
+}
+
+#top-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hud-btn {
+  background: #1d2428;
+  color: var(--text-main);
+  border: 1px solid var(--border-steel);
+  padding: 6px 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  text-transform: uppercase;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+
+.hud-btn:hover {
+  background: #283238;
+  border-color: var(--accent-amber);
+  color: #fff;
+}
+
+.hud-btn:active {
+  background: #334047;
+}
+
+.hud-btn.primary {
+  background: #3a3016;
+  border-color: var(--accent-amber);
+  color: #f4d378;
+}
+
+.hud-btn.primary:hover {
+  background: #4e401c;
+}
+
+.hud-btn.active {
+  background: #2b4430;
+  border-color: var(--accent-green);
+  color: #b7f5c2;
+}
+
+.hud-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+  pointer-events: none;
+}
+
+/* Tactical Radio Banner */
+#radio-banner {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(18, 22, 24, 0.92);
+  border: 1px solid var(--border-steel);
+  border-left: 3px solid var(--accent-amber);
+  padding: 6px 14px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: #e6dec4;
+  pointer-events: none;
+  z-index: 18;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  white-space: nowrap;
+  max-width: 92vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#radio-banner.visible {
+  opacity: 1;
+}
+
+#radio-banner.danger {
+  border-left-color: var(--accent-red);
+  color: #f7b2a8;
+}
+
+/* Bottom HUD: Mech Roster + Tactical Actions */
+#bottom-bar {
+  position: fixed;
+  bottom: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+  z-index: 20;
+  flex-wrap: wrap;
+}
+
+#roster-panel {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.mech-card {
+  width: 174px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-steel);
+  border-left: 3px solid #5b666b;
+  padding: 7px 9px;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+
+.mech-card:hover {
+  background: rgba(30, 38, 42, 0.94);
+}
+
+.mech-card.selected {
+  border-color: var(--accent-amber);
+  border-left-color: var(--accent-amber);
+  background: rgba(36, 38, 28, 0.92);
+}
+
+.mech-card.overheated {
+  border-color: var(--accent-red);
+  border-left-color: var(--accent-red);
+}
+
+.mech-card.dead {
+  opacity: 0.45;
+  border-left-color: var(--accent-red);
+  cursor: default;
+}
+
+.mech-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 2px;
+}
+
+.mech-name {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #eef0ec;
+}
+
+.mech-key {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--accent-amber);
+}
+
+.mech-sub {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--text-dim);
+  margin-bottom: 4px;
+}
+
+.hp-track, .heat-track {
+  width: 100%;
+  height: 5px;
+  background: #101416;
+  border: 1px solid #2f383b;
+  margin-bottom: 3px;
+}
+
+.heat-track {
+  height: 4px;
+}
+
+.hp-fill {
+  height: 100%;
+  background: var(--accent-green);
+  transition: width 0.12s linear;
+}
+
+.heat-fill {
+  height: 100%;
+  background: #4f88a8;
+  transition: width 0.1s linear;
+}
+
+.mech-meta {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+#tactical-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+#controls-hint {
+  font-size: 11px;
+  color: var(--text-dim);
+  background: var(--bg-panel);
+  border: 1px solid var(--border-steel);
+  padding: 6px 10px;
+  pointer-events: none;
+  line-height: 1.35;
+}
+
+/* F3 Debug / FPS Overlay */
+#debug-overlay {
+  position: fixed;
+  top: 64px;
+  right: 10px;
+  width: 268px;
+  background: rgba(10, 14, 16, 0.92);
+  border: 1px solid var(--accent-amber);
+  padding: 9px 11px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  color: #c8e0cf;
+  z-index: 35;
+  display: none;
+  pointer-events: none;
+}
+
+#debug-overlay .dbg-title {
+  color: var(--accent-amber);
+  font-weight: 700;
+  border-bottom: 1px solid #2e383b;
+  padding-bottom: 3px;
+  margin-bottom: 5px;
+  letter-spacing: 0.08em;
+}
+
+/* Runtime Error Banner */
+#error-overlay {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(680px, 92vw);
+  background: rgba(42, 12, 12, 0.96);
+  border: 2px solid var(--accent-red);
+  padding: 12px 14px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #ffd4cf;
+  z-index: 100;
+  display: none;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.7);
+}
+
+#error-overlay h3 {
+  color: #ff6e5e;
+  font-size: 13px;
+  margin-bottom: 6px;
+  letter-spacing: 0.08em;
+}
+
+#error-overlay pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 180px;
+  overflow: auto;
+  background: rgba(0, 0, 0, 0.35);
+  padding: 6px 8px;
+  border: 1px solid rgba(255, 110, 94, 0.3);
+}
+
+/* Endgame Modal (Victory / Defeat) */
+#modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 13, 15, 0.76);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 16px;
+}
+
+#modal-backdrop.visible {
+  display: flex;
+}
+
+#modal-box {
+  width: min(460px, 95vw);
+  background: #14191c;
+  border: 1px solid var(--border-steel);
+  border-top: 4px solid var(--accent-amber);
+  padding: 22px 24px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.7);
+}
+
+#modal-box.defeat {
+  border-top-color: var(--accent-red);
+}
+
+#modal-box.victory {
+  border-top-color: var(--accent-green);
+}
+
+#modal-kicker {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+#modal-title {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+#modal-box.victory #modal-title { color: #7ae28b; }
+#modal-box.defeat #modal-title { color: #f06e5f; }
+
+#modal-desc {
+  font-size: 13px;
+  color: #b5beba;
+  line-height: 1.45;
+  margin-bottom: 16px;
+}
+
+.report-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.report-cell {
+  background: #1b2226;
+  border: 1px solid #2c3539;
+  padding: 8px 10px;
+}
+
+.report-cell .stat-val {
+  font-size: 16px;
+  margin-top: 2px;
+}
+
+#modal-restart-btn {
+  width: 100%;
+  padding: 10px 14px;
+  font-size: 13px;
+}
+
+/* Active Forward Bases Strip (left side above roster) */
+#base-strip {
+  position: fixed;
+  bottom: 92px;
+  left: 10px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  max-width: calc(100vw - 20px);
+  pointer-events: none;
+  z-index: 20;
+}
+
+.base-chip {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-steel);
+  border-left: 3px solid var(--accent-green);
+  padding: 4px 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.base-chip:hover {
+  border-color: var(--accent-amber);
+}
+
+.base-chip.roam {
+  border-left-color: var(--accent-amber);
+}
+
+.base-chip-bar {
+  width: 46px;
+  height: 4px;
+  background: #101416;
+  border: 1px solid #2f383b;
+}
+
+.base-chip-fill {
+  height: 100%;
+  background: var(--accent-green);
+}
+
+.base-mode-tag {
+  color: var(--accent-green);
+  font-weight: 700;
+}
+
+.base-chip.roam .base-mode-tag {
+  color: var(--accent-amber);
+}
+
+.base-chip-name {
+  color: var(--text-main);
+  font-weight: 700;
+}
+
+/* Responsive adjustments for Chromebooks / Android tablets */
+@media (max-width: 900px) {
+  #controls-hint { display: none; }
+  .mech-card { width: 126px; padding: 6px 7px; }
+  .brand-tag { display: none; }
+  #mission-status { gap: 10px; }
+  #base-strip { bottom: 86px; }
+}
